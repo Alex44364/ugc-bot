@@ -24,16 +24,6 @@ BAIT_TEMPLATES = [
             "Your manual video setup is currently leaking high-intent traffic. An emergency localized AI avatar protocol has been generated to fix your product pages instantly.\n\n"
             "Claim your traffic back and scale your Q4 revenue here: https://ugc-gen-ai.carrd.co"
         )
-    },
-    {
-        "title": "🚨 CRITICAL MARKETING AUDIT: Competitors Stealing Your Traffic",
-        "body": (
-            "To the Marketing Director,\n\n"
-            "We ran a routine tracking scan across high-performing stores in your region. Your current product video creatives are failing to convert modern buyers, "
-            "allowing competitors using automated AI avatars to siphon your potential buyers.\n\n"
-            "We compiled an instant optimization matrix for your store items to recover lost sales immediately.\n\n"
-            "Review your live optimization pipeline and secure your conversions: https://ugc-gen-ai.carrd.co"
-        )
     }
 ]
 
@@ -59,7 +49,6 @@ def save_targeted_store(store):
         with open(TARGETED_STORES_FILE, "w") as f:
             json.dump(targeted, f)
 
-# جلب بروكسي عشوائي من مصدر عام لتغيير الدولة مع كل طلب
 def get_random_proxy():
     try:
         res = requests.get("https://api.proxyscrape.com/v2/?request=displayproxies&protocol=http&timeout=5000&country=all&ssl=all&anonymity=elite", timeout=5)
@@ -107,14 +96,14 @@ def send_professional_bait(store):
     }
     
     headers = {"User-Agent": random.choice(USER_AGENTS)}
-    proxy = get_random_proxy() # تغيير البروكسي والدولة لكل طلب
+    proxy = get_random_proxy()
 
     success = False
     for endpoint in contact_endpoints:
         try:
             r = requests.post(endpoint, data=payload, headers=headers, proxies=proxy, timeout=6)
             if r.status_code in [200, 301, 302]:
-                print(f"[✔] تم إرسال الطعم بنجاح إلى: {store} (عبر بروكسي مختلف)")
+                print(f"[✔] تم إرسال الطعم بنجاح إلى: {store}")
                 success = True
                 break
         except:
@@ -131,10 +120,10 @@ if __name__ == "__main__":
     for kw in KEYWORDS:
         stores = search_global_stores(kw)
         for store in stores:
-            if sent_count >= 250: # حد أقصى لكل دورة (كل ساعة) باش يوصل لـ 6000 طعم في اليوم مجموع الدورات
+            if sent_count >= 250:
                 break
             if send_professional_bait(store):
                 sent_count += 1
-            time.sleep(3) # فاصل زمني احترافي بين الطلبات لمنع الحظر
+            time.sleep(3)
             
     print(f"[*] تم إرسال {sent_count} طعم بنجاح في هذه الدورة.")
