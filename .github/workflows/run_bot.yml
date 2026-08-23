@@ -1,40 +1,38 @@
-name: Global Store Bait Bot
+name: Global Store Bait Bot Daily
 
 on:
-  schedule:
-    - cron: '0 * * * *'
   workflow_dispatch:
+  schedule:
+    # هاد السطر كيعني أن البوت غادي يفيق أوتوماتيكياً كل نهار مع منتصف الليل (UTC) بوحدو
+    - cron: '0 0 * * *'
 
 jobs:
   run-bot:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: '3.10'
 
       - name: Install Dependencies
         run: |
-          pip install requests beautifulsoup4
+          pip install requests
 
       - name: Run Bot Script
+        env:
+          PYTHONUNBUFFERED: "1"
         run: |
           python bot.py
 
       - name: Save Targeted Stores Back to Repo
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          if [ -f targeted_stores.json ]; then
-            git add targeted_stores.json
-            git commit -m "Update targeted stores cache [skip ci]" || echo "No changes to commit"
-            git push
-          else
-            echo "No targeted_stores.json found to commit."
-          fi
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add targeted_stores.json
+          git commit -m "Auto-update targeted stores cache [skip ci]" || exit 0
+          git push
