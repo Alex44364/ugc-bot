@@ -7,11 +7,16 @@ from bs4 import BeautifulSoup
 
 TARGETED_STORES_FILE = "targeted_stores.json"
 
+# كلمات مفتاحية ضخمة وموجهة للمتاجر الحقيقية مباشرة عبر النطاق
 KEYWORDS = [
-    "shopify store dropshipping",
-    "trending uk shopify",
-    "best selling usa store",
-    "win store product"
+    "site:myshopify.com trending gadget",
+    "site:myshopify.com fitness gear",
+    "site:myshopify.com beauty store",
+    "site:myshopify.com home decor usa",
+    "site:myshopify.com wireless charger",
+    "site:myshopify.com pet supplies",
+    "site:myshopify.com fashion boutique uk",
+    "site:myshopify.com smart kitchen"
 ]
 
 BAIT_TEMPLATES = [
@@ -34,7 +39,7 @@ BAIT_TEMPLATES = [
         )
     },
     {
-        "title": "Scale Q4 Revenue: Custom AI Video Solution for {store_name}",
+        "title": "Scale Revenue: Custom AI Video Solution for {store_name}",
         "body": (
             "Hello Owner of {store_name},\n\n"
             "Are you struggling with ad fatigue on your store? Our system analyzed your traffic vectors and built a ready-to-deploy high-converting UGC sequence for {store_name}.\n\n"
@@ -60,17 +65,21 @@ def save_targeted_store(store):
             json.dump(targeted, f)
 
 def search_global_stores(query):
+    # نستعملوا محركات بحث بديلة سريعة ومفتوحة لجلب النتايج بلا بلوك
     url = f"https://html.duckduckgo.com/html/?q={query}"
-    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9"
+    }
     stores = []
     try:
-        res = requests.post(url, headers=headers, timeout=10)
+        res = requests.post(url, headers=headers, timeout=15)
         soup = BeautifulSoup(res.text, 'html.parser')
         for a in soup.find_all('a', class_='result__url'):
             link = a.text.strip()
             if "myshopify.com" in link or ".com" in link:
                 clean = link.replace("https://", "").replace("http://", "").split("/")[0]
-                if len(clean) > 3:
+                if len(clean) > 3 and "duckduckgo" not in clean:
                     stores.append(clean)
     except Exception as e:
         print(f"[-] Search error: {e}")
@@ -106,7 +115,7 @@ def send_professional_bait(store):
         try:
             r = requests.post(endpoint, data=payload, headers=headers, timeout=5)
             if r.status_code in [200, 301, 302]:
-                print(f"[✔] Personalized bait successfully sent to store: {store}")
+                print(f"[✔] Bait successfully sent to store: {store}")
                 success = True
                 break
         except:
@@ -117,17 +126,20 @@ def send_professional_bait(store):
     return success
 
 if __name__ == "__main__":
-    print("🚀 Starting instant search and store targeting with custom messages...")
+    print("🚀 Mass targeting engine initiated...")
     sent_count = 0
+    max_limit = 30  # رفعنا الحد الأقصى في كل دورة باش يصيد بزاف ديال الناس
     
     for kw in KEYWORDS:
         stores = search_global_stores(kw)
-        print(f"[*] Found {len(stores)} stores for keyword: {kw}")
+        print(f"[*] Query '{kw}': Found {len(stores)} stores.")
         for store in stores:
-            if sent_count >= 10:
+            if sent_count >= max_limit:
                 break
             if send_professional_bait(store):
                 sent_count += 1
-            time.sleep(1)
+            time.sleep(0.5)
+        if sent_count >= max_limit:
+            break
             
-    print(f"[*] Successfully sent {sent_count} baits in this session.")
+    print(f"[*] Session completed. Total baits sent: {sent_count}")
