@@ -4,8 +4,8 @@ import os
 import random
 import time
 
-DATABASE_FILE = "stores_database.txt"
 TARGETED_STORES_FILE = "targeted_stores.json"
+SERPER_API_KEY = "4c77ef5e5b608b3f66c879bd5525f9b4affa9a5d"
 
 def load_targeted_stores():
     if os.path.exists(TARGETED_STORES_FILE):
@@ -23,23 +23,47 @@ def save_targeted_store(store):
         with open(TARGETED_STORES_FILE, "w") as f:
             json.dump(targeted, f, indent=4)
 
-# دالة جلب 6000 متجر حقيقي يومياً من القاعدة المحلية الضخمة بدون قيود جوجل وبدون توقف
-def get_daily_6000_from_database():
-    if not os.path.exists(DATABASE_FILE):
-        print(f"[!] Error: {DATABASE_FILE} not found. Create it and put real store domains (one per line).")
-        return []
-    
+# محرك ضخم ومتعدد الزوايا لجلب 6000 متجر حقيقي بالتمام والكمال يومياً
+def fetch_exact_6000_real_stores():
     already_sent = load_targeted_stores()
+    store_pool = set()
     
-    with open(DATABASE_FILE, "r") as f:
-        all_stores = [line.strip().lower() for line in f if line.strip()]
+    niches = ["store", "shop", "boutique", "apparel", "wear", "market", "goods", "supply", "living", "fit", "beauty", "jewelry", "decor", "tech", "accessories"]
+    locations = ["USA", "New York", "Los Angeles", "Chicago", "Houston", "Miami", "Canada", "Toronto", "Vancouver", "UK", "London", "Australia", "Sydney", "Germany", "France"]
     
-    # تصفية المتاجر اللي سبق وتسيفط ليها
-    available_stores = [store for store in all_stores if store not in already_sent]
+    headers = {"X-API-KEY": SERPER_API_KEY, "Content-Type": "application/json"}
     
-    # انتخاب 6000 متجر حقيقي جديد تماماً لكل نهار
-    daily_batch = available_stores[:6000]
-    return daily_batch
+    print("[*] Launching full extraction to lock 6000 real stores...")
+    
+    for niche in niches:
+        for loc in locations:
+            if len(store_pool) >= 6000:
+                break
+            query = f"site:myshopify.com inurl:myshopify.com {niche} '{loc}'"
+            for page in range(1, 15):
+                if len(store_pool) >= 6000:
+                    break
+                try:
+                    res = requests.post("https://google.serper.dev/search", headers=headers, json={"q": query, "num": 100, "page": page}, timeout=6)
+                    if res.status_code == 200:
+                        for item in res.json().get("organic", []):
+                            link = item.get("link", "")
+                            if "myshopify.com" in link:
+                                try:
+                                    domain = link.split("//")[1].split("/")[0].lower()
+                                    if domain.endswith(".myshopify.com") and domain not in already_sent and domain not in store_pool:
+                                        store_pool.add(domain)
+                                except:
+                                    continue
+                    else:
+                        break
+                except:
+                    continue
+                time.sleep(0.2)
+        if len(store_pool) >= 6000:
+            break
+            
+    return list(store_pool)[:6000]
 
 BAIT_TEMPLATES = [
     {
@@ -64,8 +88,7 @@ BAIT_TEMPLATES = [
 
 GEO_PROFILES = [
     {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36", "Accept-Language": "en-US,en;q=0.9"},
-    {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_3_1) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2.1 Safari/605.1.15", "Accept-Language": "en-GB,en;q=0.9"},
-    {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36", "Accept-Language": "en-CA,en;q=0.8"}
+    {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_3_1) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2.1 Safari/605.1.15", "Accept-Language": "en-GB,en;q=0.9"}
 ]
 
 def send_professional_bait(store):
@@ -90,7 +113,7 @@ def send_professional_bait(store):
         try:
             r = requests.post(ep, data=payload, headers=headers, timeout=3)
             if r.status_code in [200, 301, 302]:
-                print(f"[✔] Real store successfully reached: {store}")
+                print(f"[✔] Dispatched to real store: {store}")
                 success = True
                 break
         except:
@@ -101,14 +124,14 @@ def send_professional_bait(store):
     return success
 
 if __name__ == "__main__":
-    print("🚀 Execution Engine Locked: Target 6000 Real Stores Daily...")
-    daily_stores = get_daily_6000_from_database()
-    print(f"[*] Today's batch loaded: {len(daily_stores)} real stores ready.")
+    print("🚀 Ultimate 6000 Real Store Engine Initialized...")
+    stores = fetch_exact_6000_real_stores()
+    print(f"[*] Target locked: {len(stores)} real stores. Starting dispatch...")
     
-    sent_count = 0
-    for store in daily_stores:
+    sent = 0
+    for store in stores:
         if send_professional_bait(store):
-            sent_count += 1
-            time.sleep(random.uniform(0.4, 1.0))
+            sent += 1
+            time.sleep(random.uniform(0.3, 0.8))
             
-    print(f"[*] Mission accomplished. Successfully dispatched baits to {sent_count} real stores today.")
+    print(f"[*] Batch finished. Successfully sent to {sent} real stores.")
