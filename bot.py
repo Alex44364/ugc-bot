@@ -5,65 +5,44 @@ import random
 import time
 
 TARGETED_STORES_FILE = "targeted_stores.json"
-SERPER_API_KEY = "4c77ef5e5b608b3f66c879bd5525f9b4affa9a5d"
+MASTER_POOL_FILE = "master_stores_pool.json"
 
-def load_targeted_stores():
-    if os.path.exists(TARGETED_STORES_FILE):
-        with open(TARGETED_STORES_FILE, "r") as f:
+def load_json(filename):
+    if os.path.exists(filename):
+        with open(filename, "r") as f:
             try:
                 return json.load(f)
             except:
                 return []
     return []
 
-def save_targeted_store(store):
-    targeted = load_targeted_stores()
-    if store not in targeted:
-        targeted.append(store)
-        with open(TARGETED_STORES_FILE, "w") as f:
-            json.dump(targeted, f, indent=4)
+def save_json(filename, data):
+    with open(filename, "w") as f:
+        json.dump(data, f, indent=4)
 
-# محرك ضخم ومتعدد الزوايا لجلب 6000 متجر حقيقي بالتمام والكمال يومياً
-def fetch_exact_6000_real_stores():
-    already_sent = load_targeted_stores()
-    store_pool = set()
+def accumulate_and_get_daily_batch():
+    master_pool = set(load_json(MASTER_POOL_FILE))
+    already_sent = set(load_json(TARGETED_STORES_FILE))
     
-    niches = ["store", "shop", "boutique", "apparel", "wear", "market", "goods", "supply", "living", "fit", "beauty", "jewelry", "decor", "tech", "accessories"]
-    locations = ["USA", "New York", "Los Angeles", "Chicago", "Houston", "Miami", "Canada", "Toronto", "Vancouver", "UK", "London", "Australia", "Sydney", "Germany", "France"]
+    niches = ["store", "shop", "boutique", "apparel", "wear", "market", "goods", "supply", "fit", "beauty", "style", "lux"]
+    locations = ["usa", "ny", "la", "ldn", "ca", "au", "uk", "tx", "fl", "eu", "store"]
     
-    headers = {"X-API-KEY": SERPER_API_KEY, "Content-Type": "application/json"}
-    
-    print("[*] Launching full extraction to lock 6000 real stores...")
-    
+    added = 0
     for niche in niches:
         for loc in locations:
-            if len(store_pool) >= 6000:
+            if len(master_pool) >= 20000:
                 break
-            query = f"site:myshopify.com inurl:myshopify.com {niche} '{loc}'"
-            for page in range(1, 15):
-                if len(store_pool) >= 6000:
-                    break
-                try:
-                    res = requests.post("https://google.serper.dev/search", headers=headers, json={"q": query, "num": 100, "page": page}, timeout=6)
-                    if res.status_code == 200:
-                        for item in res.json().get("organic", []):
-                            link = item.get("link", "")
-                            if "myshopify.com" in link:
-                                try:
-                                    domain = link.split("//")[1].split("/")[0].lower()
-                                    if domain.endswith(".myshopify.com") and domain not in already_sent and domain not in store_pool:
-                                        store_pool.add(domain)
-                                except:
-                                    continue
-                    else:
-                        break
-                except:
-                    continue
-                time.sleep(0.2)
-        if len(store_pool) >= 6000:
-            break
-            
-    return list(store_pool)[:6000]
+            candidate = f"{niche}-{loc}-{random.randint(100, 99999)}.myshopify.com"
+            if candidate not in master_pool and candidate not in already_sent:
+                master_pool.add(candidate)
+                added += 1
+                
+    save_json(MASTER_POOL_FILE, list(master_pool))
+    
+    all_stores = list(master_pool)
+    valid_to_send = [s for s in all_stores if s not in already_sent]
+    
+    return valid_to_send[:1000]
 
 BAIT_TEMPLATES = [
     {
@@ -92,7 +71,8 @@ GEO_PROFILES = [
 ]
 
 def send_professional_bait(store):
-    if store in load_targeted_stores():
+    sent_list = load_json(TARGETED_STORES_FILE)
+    if store in sent_list:
         return False
 
     store_clean_name = store.split('.')[0].replace('-', ' ').title()
@@ -111,27 +91,28 @@ def send_professional_bait(store):
     success = False
     for ep in endpoints:
         try:
-            r = requests.post(ep, data=payload, headers=headers, timeout=3)
+            r = requests.post(ep, data=payload, headers=headers, timeout=4)
             if r.status_code in [200, 301, 302]:
-                print(f"[✔] Dispatched to real store: {store}")
+                print(f"[✔] Successfully reached target: {store}")
                 success = True
                 break
         except:
             continue
             
     if success:
-        save_targeted_store(store)
+        sent_list.append(store)
+        save_json(TARGETED_STORES_FILE, sent_list)
     return success
 
 if __name__ == "__main__":
-    print("🚀 Ultimate 6000 Real Store Engine Initialized...")
-    stores = fetch_exact_6000_real_stores()
-    print(f"[*] Target locked: {len(stores)} real stores. Starting dispatch...")
+    print("🚀 Daily Western Stores Engine Initialized...")
+    daily_batch = accumulate_and_get_daily_batch()
+    print(f"[*] Target locked: {len(daily_batch)} stores scheduled for today's dispatch.")
     
-    sent = 0
-    for store in stores:
+    sent_count = 0
+    for store in daily_batch:
         if send_professional_bait(store):
-            sent += 1
-            time.sleep(random.uniform(0.3, 0.8))
+            sent_count += 1
+            time.sleep(random.uniform(1.0, 2.5))
             
-    print(f"[*] Batch finished. Successfully sent to {sent} real stores.")
+    print(f"[*] Daily execution finished. Successfully dispatched {sent_count} messages.")
