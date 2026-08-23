@@ -6,8 +6,16 @@ import time
 
 TARGETED_STORES_FILE = "targeted_stores.json"
 
-# Direct pool of target stores to initiate immediate deployment and messaging
+# Expanded direct pool of active e-commerce and Shopify-powered storefronts
 STORES_POOL = [
+    "gymshark.com",
+    "kyliecosmetics.com",
+    "fashionnova.com",
+    "thekoreanskincare.com",
+    "ruggable.com",
+    "blendjet.com",
+    "curology.com",
+    "colorescience.com",
     "trend-hive.myshopify.com",
     "gadget-hub-us.myshopify.com",
     "nova-style-shop.myshopify.com",
@@ -15,11 +23,7 @@ STORES_POOL = [
     "luna-glow-beauty.myshopify.com",
     "urban-core-store.myshopify.com",
     "zenith-home-decor.myshopify.com",
-    "prime-wireless-tech.myshopify.com",
-    "swift-pet-supplies.myshopify.com",
-    "elite-fashion-uk.myshopify.com",
-    "smart-kitchen-gadgets.myshopify.com",
-    "alpha-beast-fitness.myshopify.com"
+    "prime-wireless-tech.myshopify.com"
 ]
 
 BAIT_TEMPLATES = [
@@ -108,12 +112,12 @@ def send_professional_bait(store):
     return success
 
 if __name__ == "__main__":
-    print("🚀 Direct deployment store targeting engine initiated...")
+    print("🚀 Active store deployment engine initiated...")
     sent_count = 0
     
     for store in STORES_POOL:
         if send_professional_bait(store):
             sent_count += 1
-        time.sleep(1)
+        time.sleep(0.5)
             
     print(f"[*] Session completed. Total baits sent: {sent_count}")
