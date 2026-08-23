@@ -2,7 +2,7 @@ name: Global Store Bait Bot
 
 on:
   schedule:
-    - cron: '0 * * * *' # يشتغل أوتوماتيكياً كل ساعة
+    - cron: '0 * * * *'
   workflow_dispatch:
 
 jobs:
@@ -31,7 +31,10 @@ jobs:
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add targeted_stores.json
-          git commit -m "Update targeted stores cache [skip ci]" || echo "No changes to commit"
-          git push
-
+          if [ -f targeted_stores.json ]; then
+            git add targeted_stores.json
+            git commit -m "Update targeted stores cache [skip ci]" || echo "No changes to commit"
+            git push
+          else
+            echo "No targeted_stores.json found to commit."
+          fi
